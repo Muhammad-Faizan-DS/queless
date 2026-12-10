@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QueueLess — Live Lobby Display</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #141821;
+      --surface-hi: #1b212e;
+      --border: #262e3d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top right, #182032 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 28px 36px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: #ffffff; color: #0b0d12;
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 900;
+    }
+    h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); font-size: 0.95rem; margin-top: 2px; }
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7; padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+    }
+    .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); animation: pulse 1.8s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .clock { font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .sound-btn {
+      background: var(--surface-hi); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 28px;
+      flex: 1;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-title {
+      font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--muted); font-weight: 700; margin-bottom: 20px;
+    }
+    .now-serving-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+    }
+    .call-card {
+      background: var(--surface-hi);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .call-card.called { border-color: var(--amber); box-shadow: 0 0 28px rgba(245, 158, 11, 0.18); }
+    .call-card.serving { border-color: var(--emerald); }
+    .call-code { font-size: 3.1rem; font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+    .call-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .badge {
+      padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase;
+    }
+    .badge.called { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .badge.serving { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .counter-name { font-size: 1.15rem; font-weight: 700; color: #e2e8f0; }
+    .waiting-list { display: flex; flex-direction: column; gap: 12px; }
+    .wait-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface-hi); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 18px;
+    }
+    .wait-code { font-size: 1.35rem; font-weight: 800; }
+    .wait-est { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
+    .empty { color: var(--muted); font-size: 1.05rem; padding: 24px 0; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">QL</div>
+      <div>
+        <h1 id="branchTitle">Loading Branch Display...</h1>
+        <div id="branchSub" class="sub">QueueLess Real-Time Lobby Board</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <button id="soundToggle" class="sound-btn" type="button">Sound: Off</button>
+      <div class="live-pill"><span class="live-dot"></span><span id="liveStatus">LIVE</span></div>
+      <div id="clock" class="clock">--:--</div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="panel">
+      <div class="panel-title">Now Serving &amp; Called</div>
+      <div id="nowServingGrid" class="now-serving-grid">
+        <div class="empty">Waiting for active calls...</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Up Next in Queue</div>
+      <div id="waitingList" class="waiting-list">
+        <div class="empty">No waiting tokens right now.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const branchId = Number(window.location.pathname.split('/').filter(Boolean).pop()) || 1;
+    let soundEnabled = false;
+    let lastCalledIds = new Set();
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function playChime() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.55);
+      } catch {}
+    }
+
+    document.getElementById('soundToggle').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
+      if (soundEnabled) playChime();
+    });
+
+    function updateClock() {
+      document.getElementById('clock').textContent = new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    async function loadDisplay() {
+      try {
+        const resp = await fetch(`/api/v1/queues/branch/${branchId}/display`);
+        if (!resp.ok) throw new Error('Branch not found');
+        const data = await resp.json();
+        document.getElementById('branchTitle').textContent = data.branch_name;
+        document.getElementById('branchSub').textContent = `${data.city} · ${data.open_queues} Open Queue(s) · ${data.waiting.length} Waiting`;
+
+        const active = data.now_serving || [];
+        const currentCalledIds = new Set(active.filter((t) => t.status === 'called').map((t) => t.token_id));
+        for (const id of currentCalledIds) {
+          if (!lastCalledIds.has(id)) {
+            playChime();
+            break;
+          }
+        }
+        lastCalledIds = currentCalledIds;
+
+        const grid = document.getElementById('nowServingGrid');
+        grid.innerHTML = active.length
+          ? active
+              .map(
+                (t) => `
+              <div class="call-card ${escapeHtml(t.status)}">
+                <div class="call-meta">
+                  <span class="badge ${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>
+                  <span class="sub">${escapeHtml(t.service_name || 'Service')}</span>
+                </div>
+                <div class="call-code">${escapeHtml(t.token_code)}</div>
+                <div class="counter-name">${escapeHtml(t.counter_name || 'Main Counter')}</div>
+              </div>
+            `
+              )
+              .join('')
+          : '<div class="empty">No tokens currently being called or served.</div>';
+
+        const list = document.getElementById('waitingList');
+        list.innerHTML = (data.waiting || []).length
+          ? data.waiting
+              .slice(0, 10)
+              .map(
+                (t) => `
+              <div class="wait-row">
+                <div>
+                  <div class="wait-code">${escapeHtml(t.token_code)}</div>
+                  <div class="sub">${escapeHtml(t.service_name || 'Queue')}</div>
+                </div>
+                <div class="wait-est">~${Number(t.estimated_wait_mins)} min</div>
+              </div>
+            `
+              )
+              .join('')
+          : '<div class="empty">No waiting tokens right now.</div>';
+      } catch (err) {
+        document.getElementById('branchTitle').textContent = 'Display Unavailable';
+        document.getElementById('branchSub').textContent = err.message;
+      }
+    }
+
+    loadDisplay();
+    const es = new EventSource(`/api/v1/queues/stream?branch_id=${branchId}`);
+    es.addEventListener('connected', () => {
+      document.getElementById('liveStatus').textContent = 'LIVE';
+    });
+    es.addEventListener('token_created', loadDisplay);
+    es.addEventListener('token_updated', loadDisplay);
+    es.addEventListener('queue_updated', loadDisplay);
+    es.onerror = () => {
+      document.getElementById('liveStatus').textContent = 'RECONNECTING';
+    };
+  </script>
+</body>
+</html>

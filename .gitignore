@@ -1,0 +1,28 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & secrets
+.env
+.env.*
+
+# Local SQLite databases & generated ML artifacts
+*.db
+*.sqlite
+*.sqlite3
+app/artifacts/*.joblib
+
+# IDE / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
